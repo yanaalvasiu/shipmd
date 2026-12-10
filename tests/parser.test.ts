@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { parse } from '../src/core/parser.ts'
 import { SAMPLE_LOG } from '../src/core/samples.ts'
+import { format, buildPolishPrompt } from '../src/core/formatter.ts'
+import type { FormatOptions } from '../src/core/types.ts'
 
 describe('parse', () => {
   it('parses oneline conventional with hash, scope, ref', () => {
@@ -65,5 +67,41 @@ describe('parse', () => {
     const r = parse(log)
     expect(r).toHaveLength(1)
     expect(r[0]).toMatchObject({ section: 'breaking', breaking: true })
+  })
+})
+
+describe('format', () => {
+  const md = (s: string, o: FormatOptions = {}) => format(parse(s), o)
+  it('merges duplicates and refs', () => {
+    expect(md('feat(ui): x (#1)\nfeat(ui): X #2')).toBe('### Features\n\n- **ui:** x (#1, #2)\n')
+  })
+  it('strips scopes', () => {
+    expect(md('feat(ui): x', { stripScopes: true })).toContain('- x\n')
+  })
+  it('hides chores by default', () => {
+    expect(md('chore: tidy')).toBe('_No notable changes._\n')
+    expect(md('chore: tidy', { hideChores: false })).toContain('### Chores & Docs')
+  })
+  it('toggles improvements', () => {
+    expect(md('Update README', { includeImprovements: false })).toBe('_No notable changes._\n')
+  })
+  it('filters bots', () => {
+    expect(md('chore(deps): bump a', { hideChores: false })).toBe('_No notable changes._\n')
+  })
+  it('links refs and footer', () => {
+    expect(md('fix: a (#3)', { repoSlug: 'o/r' })).toContain('[#3](https://github.com/o/r/pull/3)')
+    expect(md('fix: a', { repoSlug: 'o/r', version: 'v1.4.0' })).not.toContain('Full Changelog')
+    expect(md('fix: a', { repoSlug: 'o/r', version: 'v1.4.0', previousVersion: 'v1.3.0', date: '2026-12-10' }))
+      .toBe('## v1.4.0 (2026-12-10)\n\n### Bug Fixes\n\n- a\n\n**Full Changelog**: https://github.com/o/r/compare/v1.3.0...v1.4.0\n')
+  })
+  it('orders breaking first', () => {
+    const o = md('feat!: a\nfix: b')
+    expect(o.indexOf('Breaking Changes')).toBeLessThan(o.indexOf('Bug Fixes'))
+  })
+  it('respects deduplicate false', () => {
+    expect(md('fix: a\nfix: a', { deduplicate: false })).toBe('### Bug Fixes\n\n- a\n- a\n')
+  })
+  it('builds polish prompt', () => {
+    expect(buildPolishPrompt('- a')).toContain('- a')
   })
 })
