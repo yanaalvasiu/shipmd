@@ -1,0 +1,29 @@
+{
+  "name": "changelog-release-builder",
+  "version": "0.1.0",
+  "description": "Turn a git log into clean release notes.",
+  "type": "module",
+  "bin": {
+    "changelog-release-builder": "dist/bin/cli.js"
+  },
+  "files": [
+    "dist/bin",
+    "dist/src/core",
+    "skills"
+  ],
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:cli": "tsc -p tsconfig.cli.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build:cli"
+  },
+  "devDependencies": {
+    "@astrojs/preact": "^6.1.6",
+    "@types/node": "^26.6.11",
+    "astro": "^7.4.14",
+    "preact": "^11.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
