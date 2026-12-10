@@ -85,11 +85,8 @@ export default function ReleaseBuilder() {
     <div class="app">
       <header class="header">
         <div class="brand">
-          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-            <rect width="28" height="28" rx="7" fill="var(--accent)" />
-            <path d="M8 9h12M8 14h9M8 19h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-          <h1>changelog-release-builder</h1>
+          <img src="/logo.png" width="32" height="32" alt="" />
+          <h1>shipmd</h1>
         </div>
         <button type="button" onClick={() => setText(SAMPLE_LOG)}>
           Load Sample Log

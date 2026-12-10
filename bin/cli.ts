@@ -6,7 +6,7 @@ import { parse } from '../src/core/parser.ts'
 import { format } from '../src/core/formatter.ts'
 import type { FormatOptions } from '../src/core/types.ts'
 
-const USAGE = `Usage: changelog-release-builder [file] [--version v1.4.0] [--prev v1.3.0] [--repo owner/repo]
+const USAGE = `Usage: shipmd [file] [--version v1.4.0] [--prev v1.3.0] [--repo owner/repo]
   [--date YYYY-MM-DD] [--show-chores] [--no-improvements] [--strip-scopes]
   [--no-dedupe] [--keep-bots] [-h|--help]
 

@@ -5,7 +5,7 @@ description: Generate grouped Markdown release notes from git history. Use when 
 
 # Release notes
 
-Turn git history into release notes with the deterministic `changelog-release-builder` CLI.
+Turn git history into release notes with the deterministic `shipmd` CLI.
 Do not parse, group, reword or filter commits yourself.
 
 ## Steps
@@ -18,7 +18,7 @@ Do not parse, group, reword or filter commits yourself.
 4. Run:
 
    ```sh
-   git log <prev>..HEAD --no-merges | npx changelog-release-builder --version <v> --prev <prev> --repo <owner/repo>
+   git log <prev>..HEAD --no-merges | npx shipmd --version <v> --prev <prev> --repo <owner/repo>
    ```
 
 5. Return the CLI output verbatim as Markdown.
