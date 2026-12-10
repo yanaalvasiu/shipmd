@@ -9,6 +9,8 @@ export { RELEASE_CSS }
 export interface HtmlOptions {
   /** Prepend a <style> block so the card looks right on any page. Default false. */
   styles?: boolean
+  /** Color theme. 'auto' follows the visitor's OS setting. Default 'light'. */
+  theme?: 'light' | 'dark' | 'auto'
 }
 
 const SECTION_CLASS: Record<string, string> = {
@@ -96,6 +98,7 @@ export function renderHtml(md: string, options: HtmlOptions = {}): string {
 
   const fm = footer.match(/(https?:\/\/\S+)$/)
   if (fm) out += `<div class="rn-foot">${link(escape(fm[1]), 'Full Changelog →', 'rn-full')}</div>`
-  const card = `<div class="shipmd">${out}</div>`
+  const theme = options.theme && options.theme !== 'light' ? ` shipmd-${options.theme}` : ''
+  const card = `<div class="shipmd${theme}">${out}</div>`
   return options.styles ? `<style>${RELEASE_CSS}</style>\n${card}` : card
 }

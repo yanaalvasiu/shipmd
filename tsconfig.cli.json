@@ -12,11 +12,17 @@
     "types": [
       "node"
     ],
-    "declaration": true
+    "declaration": true,
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
   },
   "include": [
     "bin/**/*.ts",
     "src/core/**/*.ts",
-    "src/index.ts"
+    "src/index.ts",
+    "src/embed.ts",
+    "src/embed/**/*.ts"
   ]
 }

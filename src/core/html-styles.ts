@@ -11,8 +11,15 @@ export const RELEASE_CSS = `.shipmd {
   font-size: 14px;
   line-height: 1.55;
 }
+.shipmd.shipmd-dark {
+  --shipmd-text: #f2f3f4;
+  --shipmd-muted: #8e9398;
+  --shipmd-border: #272a2e;
+  --shipmd-soft: #1b1e21;
+  --shipmd-accent: #5cb4e4;
+}
 @media (prefers-color-scheme: dark) {
-  .shipmd {
+  .shipmd.shipmd-auto {
     --shipmd-text: #f2f3f4;
     --shipmd-muted: #8e9398;
     --shipmd-border: #272a2e;

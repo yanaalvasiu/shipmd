@@ -16,7 +16,7 @@ export function releaseNotes(
   log: string,
   options: FormatOptions & { output?: 'markdown' | 'html' } & HtmlOptions = {},
 ): string {
-  const { output = 'markdown', styles, ...formatOptions } = options
+  const { output = 'markdown', styles, theme, ...formatOptions } = options
   const md = format(parse(log), formatOptions)
-  return output === 'html' ? renderHtml(md, { styles }) : md
+  return output === 'html' ? renderHtml(md, { styles, theme }) : md
 }

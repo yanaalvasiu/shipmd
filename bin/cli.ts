@@ -9,7 +9,7 @@ import type { FormatOptions } from '../src/core/types.ts'
 
 const USAGE = `Usage: shipmd [file] [--version v1.4.0] [--prev v1.3.0] [--repo owner/repo]
   [--date YYYY-MM-DD] [--show-chores] [--no-improvements] [--strip-scopes]
-  [--no-dedupe] [--keep-bots] [--format md|html] [--no-styles] [-h|--help]
+  [--no-dedupe] [--keep-bots] [--format md|html] [--no-styles] [--theme light|dark|auto] [-h|--help]
 
 Reads the file (or stdin) and writes release notes to stdout.
 --format html writes a styled HTML card; add --no-styles to omit the <style> block.
@@ -31,6 +31,7 @@ function parseCli(argv: string[]) {
       'keep-bots': { type: 'boolean' },
       format: { type: 'string' },
       'no-styles': { type: 'boolean' },
+      theme: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -61,7 +62,10 @@ export function run(argv: string[], input: string): { code: number; out: string;
     return { code: 1, out: '', err: `Unknown --format '${fmt}' (use md or html)\n${USAGE}` }
   }
   const md = format(parse(input), options)
-  const out = fmt === 'html' ? renderHtml(md, { styles: !v['no-styles'] }) : md
+  const out = fmt === 'html' ? renderHtml(md, {
+          styles: !v['no-styles'],
+          theme: v.theme === 'dark' || v.theme === 'auto' ? v.theme : 'light',
+        }) : md
   return { code: 0, out: out.endsWith('\n') ? out : out + '\n', err: '' }
 }
 
