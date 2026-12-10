@@ -3,7 +3,7 @@ import { parse } from '../core/parser.ts'
 import { format } from '../core/formatter.ts'
 import { DEFAULT_OPTIONS } from '../core/types.ts'
 import { SAMPLE_LOG } from '../core/samples.ts'
-import { renderMarkdown } from './renderMarkdown.ts'
+import { renderHtml, RELEASE_CSS } from '../core/html.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -26,7 +26,7 @@ export default function ReleaseBuilder() {
   const [date, setDate] = useState('')
   const [view, setView] = useState<'preview' | 'markdown'>('preview')
   const [theme, setTheme] = useState<Theme>('light')
-  const [copied, setCopied] = useState<'md' | null>(null)
+  const [copied, setCopied] = useState<'md' | 'html' | null>(null)
 
   // Set client-only values after hydration so server and client markup match.
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function ReleaseBuilder() {
     [text, hideChores, stripScopes, deduplicate, filterBots, includeImprovements, version, previousVersion, repoSlug, date],
   )
 
-  const html = useMemo(() => renderMarkdown(output), [output])
+  const html = useMemo(() => renderHtml(output), [output])
   const changeCount = output.split('\n').filter((l) => l.startsWith('- ')).length
   const lineCount = text.split('\n').filter((l) => l.trim()).length
 
@@ -63,9 +63,9 @@ export default function ReleaseBuilder() {
     setTheme(next)
   }
 
-  async function copy(kind: 'md') {
+  async function copy(kind: 'md' | 'html') {
     try {
-      await navigator.clipboard.writeText(output)
+      await navigator.clipboard.writeText(kind === 'md' ? output : renderHtml(output, { styles: true }))
       setCopied(kind)
       setTimeout(() => setCopied(null), 1500)
     } catch {}
@@ -95,6 +95,7 @@ export default function ReleaseBuilder() {
 
   return (
     <div class="wrap">
+      <style dangerouslySetInnerHTML={{ __html: RELEASE_CSS }} />
       <header class="header">
         <div class="brand">
           <img src="/logo.png" width="28" height="28" alt="" />
@@ -156,6 +157,9 @@ export default function ReleaseBuilder() {
               <div class="actions">
                 <button type="button" class="btn primary" onClick={() => copy('md')}>
                   {copied === 'md' ? 'Copied' : 'Copy Markdown'}
+                </button>
+                <button type="button" class="btn" onClick={() => copy('html')}>
+                  {copied === 'html' ? 'Copied' : 'Copy HTML'}
                 </button>
                 <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
                   {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md

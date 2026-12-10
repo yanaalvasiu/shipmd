@@ -9,7 +9,14 @@
     "skipLibCheck": true,
     "rewriteRelativeImportExtensions": true,
     "allowImportingTsExtensions": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "declaration": true
   },
-  "include": ["bin/**/*.ts", "src/core/**/*.ts"]
+  "include": [
+    "bin/**/*.ts",
+    "src/core/**/*.ts",
+    "src/index.ts"
+  ]
 }

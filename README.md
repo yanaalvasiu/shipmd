@@ -13,7 +13,7 @@ Turn a git log into grouped Markdown release notes, in the browser, from the com
 
 ## Web UI
 
-Paste a log on the left; the Markdown appears on the right and updates as you type. "Load Sample Log" fills in an example. Advanced Options set the version, previous tag, GitHub `owner/repo`, date and the filters. You can copy the Markdown, copy a prompt for polishing it with an AI, or download a `.md` file.
+Paste a log into the Raw commits box; the release notes appear above it and update as you type. "Load sample" fills in an example. Advanced options set the version, previous tag, GitHub `owner/repo`, date and the filters. Switch between a styled preview and raw Markdown, then copy the Markdown, copy self-contained HTML, or download a `.md` file.
 
 ```sh
 npm install
@@ -51,8 +51,39 @@ From a clone, run `npm run build:cli` first and use `node dist/bin/cli.js` in pl
 | `--strip-scopes` | `stripScopes: true` | scopes kept |
 | `--no-dedupe` | `deduplicate: false` | duplicates merged |
 | `--keep-bots` | `filterBots: false` | bot bumps removed |
+| `--format html` | n/a | Markdown |
+| `--no-styles` | `styles: false` | styles included with `--format html` |
 
 The compare link at the bottom needs `--repo`, `--version` and `--prev` together.
+
+## Use it on your own site
+
+Pick whichever fits your site:
+
+**Markdown into your content folder.** Most site generators (Astro, Next.js/MDX, Docusaurus, Hugo, Jekyll) render Markdown, so generate a file per release in CI:
+
+```sh
+git log v1.3.0..HEAD --oneline | npx shipmd-cli --version v1.4.0 --prev v1.3.0 --repo owner/repo > src/content/changelog/v1.4.0.md
+```
+
+**HTML you can paste anywhere.** `--format html` (or the Copy HTML button) writes a styled release card with its own `<style>` block. Every rule is scoped under `.shipmd`, so it won't touch the rest of your page. Use `--no-styles` if you'd rather style it yourself.
+
+```sh
+git log v1.3.0..HEAD --oneline | npx shipmd-cli --format html --version v1.4.0 > release.html
+```
+
+Theme it by overriding the variables: `--shipmd-text`, `--shipmd-muted`, `--shipmd-border`, `--shipmd-soft`, `--shipmd-accent`. Dark mode follows `prefers-color-scheme`.
+
+**As a library.** `npm i shipmd-cli`, then:
+
+```ts
+import { releaseNotes, parse, format, renderHtml, RELEASE_CSS } from 'shipmd-cli'
+
+const md = releaseNotes(gitLog, { version: 'v1.4.0', previousVersion: 'v1.3.0', repoSlug: 'owner/repo' })
+const html = releaseNotes(gitLog, { version: 'v1.4.0', output: 'html', styles: true })
+```
+
+`releaseNotes` takes the same options as the CLI (`hideChores`, `includeImprovements`, `stripScopes`, `deduplicate`, `filterBots`, `repoSlug`, `version`, `previousVersion`, `date`) plus `output: 'markdown' | 'html'` and `styles`. Types are included. It has no runtime dependencies and runs in Node or the browser.
 
 ## Agent skill
 

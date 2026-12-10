@@ -1,5 +1,15 @@
-// Renders the Markdown that src/core/formatter.ts emits as a styled release card.
-// All text is HTML-escaped before any markup is added, so user input can't inject HTML.
+// Renders the Markdown that formatter.ts emits as an HTML release card.
+// All text is HTML-escaped before any markup is added, so commit text can't inject HTML.
+// Pure and dependency-free like the rest of src/core.
+
+import { RELEASE_CSS } from './html-styles.ts'
+
+export { RELEASE_CSS }
+
+export interface HtmlOptions {
+  /** Prepend a <style> block so the card looks right on any page. Default false. */
+  styles?: boolean
+}
 
 const SECTION_CLASS: Record<string, string> = {
   'Breaking Changes': 'breaking',
@@ -47,7 +57,7 @@ function item(raw: string): string {
   return `<li>${scope}<span class="rn-text">${s}</span>${refs ? `<span class="rn-refs">${refs}</span>` : ''}</li>`
 }
 
-export function renderMarkdown(md: string): string {
+export function renderHtml(md: string, options: HtmlOptions = {}): string {
   let heading = ''
   let footer = ''
   let empty = false
@@ -86,5 +96,6 @@ export function renderMarkdown(md: string): string {
 
   const fm = footer.match(/(https?:\/\/\S+)$/)
   if (fm) out += `<div class="rn-foot">${link(escape(fm[1]), 'Full Changelog →', 'rn-full')}</div>`
-  return out
+  const card = `<div class="shipmd">${out}</div>`
+  return options.styles ? `<style>${RELEASE_CSS}</style>\n${card}` : card
 }

@@ -4,13 +4,15 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parse } from '../src/core/parser.ts'
 import { format } from '../src/core/formatter.ts'
+import { renderHtml } from '../src/core/html.ts'
 import type { FormatOptions } from '../src/core/types.ts'
 
 const USAGE = `Usage: shipmd [file] [--version v1.4.0] [--prev v1.3.0] [--repo owner/repo]
   [--date YYYY-MM-DD] [--show-chores] [--no-improvements] [--strip-scopes]
-  [--no-dedupe] [--keep-bots] [-h|--help]
+  [--no-dedupe] [--keep-bots] [--format md|html] [--no-styles] [-h|--help]
 
-Reads the file (or stdin) and writes Markdown release notes to stdout.
+Reads the file (or stdin) and writes release notes to stdout.
+--format html writes a styled HTML card; add --no-styles to omit the <style> block.
 `
 
 function parseCli(argv: string[]) {
@@ -27,6 +29,8 @@ function parseCli(argv: string[]) {
       'strip-scopes': { type: 'boolean' },
       'no-dedupe': { type: 'boolean' },
       'keep-bots': { type: 'boolean' },
+      format: { type: 'string' },
+      'no-styles': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -52,7 +56,12 @@ export function run(argv: string[], input: string): { code: number; out: string;
   if (v['strip-scopes']) options.stripScopes = true
   if (v['no-dedupe']) options.deduplicate = false
   if (v['keep-bots']) options.filterBots = false
-  const out = format(parse(input), options)
+  const fmt = v.format ?? 'md'
+  if (fmt !== 'md' && fmt !== 'html') {
+    return { code: 1, out: '', err: `Unknown --format '${fmt}' (use md or html)\n${USAGE}` }
+  }
+  const md = format(parse(input), options)
+  const out = fmt === 'html' ? renderHtml(md, { styles: !v['no-styles'] }) : md
   return { code: 0, out: out.endsWith('\n') ? out : out + '\n', err: '' }
 }
 
