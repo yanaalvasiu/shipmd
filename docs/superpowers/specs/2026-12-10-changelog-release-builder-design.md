@@ -15,9 +15,10 @@ An open-source, zero-backend tool that turns raw commit logs or PR titles into c
 
 ## Non-goals
 
-- No backend, accounts, GitHub API calls or network fetches.
+- No backend or accounts. The only network calls are browser-side requests to the public GitHub REST API (web UI only; `src/core/` stays offline).
 - No LLM calls anywhere in the code.
-- No tag detection from git; the user supplies versions.
+- No tag detection in the CLI; the CLI user supplies versions. The web UI lists tags from GitHub.
+- No private repos or tokens in the web UI.
 
 ## Anti-goals
 
@@ -139,3 +140,16 @@ Tells the agent to run `git log <prev>..HEAD`, pipe it into `npx changelog-relea
 
 - Exact verb lists beyond those named, pill styling, brand mark design, copy-feedback UI.
 - npm name availability check before first publish; fall back to a scoped name if it's taken.
+
+## Amendment 2026-12-10: GitHub repo mode (web UI)
+
+User-approved change. The web UI no longer has a paste textarea. Instead:
+
+- Repo field + Fetch button. Accepts `https://github.com/o/r`, `github.com/o/r`, `o/r`, `.git` suffix, extra path segments.
+- Fetch: `GET https://api.github.com/repos/{o}/{r}/tags?per_page=100` → two selects, New (default latest tag; also "HEAD (unreleased)") and Previous (default the tag before New).
+- Commits: `GET /repos/{o}/{r}/compare/{prev}...{new}?per_page=100&page=N`, paginate, cap 1000 commits. No tags → `GET /repos/{o}/{r}/commits?per_page=100` (default branch).
+- Commits are converted to `git log` text (`commit <sha>` + indented message) and run through `parse()` → `format()`.
+- Auto-filled: repoSlug, version (new tag; omitted for HEAD), previousVersion, date (newest commit's committer date, editable).
+- Inline errors: 404 not found/private, 403 rate limit with reset time from `X-RateLimit-Reset`, network failure.
+- "Load Sample Log" becomes "Try an example" (fills `preactjs/preact` and fetches).
+- Code lives in `src/lib/github.ts`; CLI and skill unchanged.
