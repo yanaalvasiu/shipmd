@@ -184,15 +184,14 @@ body {
   color: var(--muted);
 }
 
-textarea,
 pre,
-input {
+input,
+select {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
   line-height: 1.6;
 }
 
-textarea,
 pre {
   width: 100%;
   min-height: 420px;
@@ -204,11 +203,6 @@ pre {
   border-radius: 12px;
 }
 
-textarea {
-  resize: vertical;
-}
-
-textarea::placeholder,
 input::placeholder {
   color: var(--muted);
 }
@@ -219,8 +213,8 @@ pre {
   overflow: auto;
 }
 
-textarea:focus,
 input:focus,
+select:focus,
 button:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
@@ -346,7 +340,9 @@ details[open] summary svg {
   color: var(--muted);
 }
 
-.field input {
+.field input,
+.field select,
+.repo-form input {
   height: 36px;
   padding: 0 12px;
   color: var(--text);
@@ -361,4 +357,34 @@ details[open] summary svg {
   gap: 8px;
   font-size: 13px;
   accent-color: var(--accent);
+}
+
+/* Repo form */
+.repo-form {
+  display: flex;
+  gap: 8px;
+}
+
+.repo-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.repo-form .btn {
+  height: 36px;
+}
+
+.col > .fields {
+  margin-top: 0;
+}
+
+.status {
+  min-height: 20px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--text);
 }

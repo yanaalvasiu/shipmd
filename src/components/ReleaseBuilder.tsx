@@ -1,10 +1,31 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { parse } from '../core/parser.ts'
 import { format, buildPolishPrompt } from '../core/formatter.ts'
 import { DEFAULT_OPTIONS } from '../core/types.ts'
-import { SAMPLE_LOG } from '../core/samples.ts'
+import { parseRepoUrl, commitsToLog, fetchTags, fetchCommits, GitHubError, type GhCommit } from '../lib/github.ts'
 
 type Theme = 'light' | 'dark'
+type Repo = { owner: string; repo: string }
+type Status = { kind: 'idle' | 'loading' | 'ok' } | { kind: 'error'; message: string }
+
+const EXAMPLE_REPO = 'preactjs/preact'
+
+function errorMessage(e: unknown): string {
+  if (!(e instanceof GitHubError)) return 'Something went wrong.'
+  if (e.kind === 'not_found') return 'Repo not found or private.'
+  if (e.kind === 'network') return 'Network error. Check your connection.'
+  if (e.kind === 'rate_limit') {
+    const t = e.resetAt
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `GitHub rate limit reached. Try again after ${t ? `${pad(t.getHours())}:${pad(t.getMinutes())}` : 'a while'}.`
+  }
+  return `${e.message}.`
+}
+
+// Previous tag defaults to the one right after New (all tags when New is HEAD).
+function defaultPrev(tags: string[], next: string): string {
+  return next === 'HEAD' ? (tags[0] ?? '') : (tags[tags.indexOf(next) + 1] ?? '')
+}
 
 function todayLocal(): string {
   const d = new Date()
@@ -13,15 +34,19 @@ function todayLocal(): string {
 }
 
 export default function ReleaseBuilder() {
-  const [text, setText] = useState('')
+  const [repoInput, setRepoInput] = useState('')
+  const [repo, setRepo] = useState<Repo | null>(null)
+  const [tags, setTags] = useState<string[]>([])
+  const [next, setNext] = useState('HEAD')
+  const [prev, setPrev] = useState('')
+  const [commits, setCommits] = useState<GhCommit[] | null>(null)
+  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const requestId = useRef(0)
   const [hideChores, setHideChores] = useState(DEFAULT_OPTIONS.hideChores)
   const [stripScopes, setStripScopes] = useState(DEFAULT_OPTIONS.stripScopes)
   const [deduplicate, setDeduplicate] = useState(DEFAULT_OPTIONS.deduplicate)
   const [filterBots, setFilterBots] = useState(DEFAULT_OPTIONS.filterBots)
   const [includeImprovements, setIncludeImprovements] = useState(DEFAULT_OPTIONS.includeImprovements)
-  const [version, setVersion] = useState('')
-  const [previousVersion, setPreviousVersion] = useState('')
-  const [repoSlug, setRepoSlug] = useState('')
   const [date, setDate] = useState('')
   const [theme, setTheme] = useState<Theme>('light')
   const [copied, setCopied] = useState<'md' | 'prompt' | null>(null)
@@ -32,21 +57,93 @@ export default function ReleaseBuilder() {
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
   }, [])
 
+  const version = next === 'HEAD' ? '' : next
+
   const output = useMemo(
     () =>
-      format(parse(text), {
-        hideChores,
-        stripScopes,
-        deduplicate,
-        filterBots,
-        includeImprovements,
-        version: version.trim() || undefined,
-        previousVersion: previousVersion.trim() || undefined,
-        repoSlug: repoSlug.trim() || undefined,
-        date: date || undefined,
-      }),
-    [text, hideChores, stripScopes, deduplicate, filterBots, includeImprovements, version, previousVersion, repoSlug, date],
+      commits === null || !repo
+        ? '_Enter a GitHub repo to generate release notes._'
+        : format(parse(commitsToLog(commits)), {
+            hideChores,
+            stripScopes,
+            deduplicate,
+            filterBots,
+            includeImprovements,
+            version: version || undefined,
+            previousVersion: prev || undefined,
+            repoSlug: `${repo.owner}/${repo.repo}`,
+            date: date || undefined,
+          }),
+    [commits, repo, hideChores, stripScopes, deduplicate, filterBots, includeImprovements, version, prev, date],
   )
+
+  // Each fetch takes a new id; a response is applied only if no later fetch started.
+  async function loadCommits(r: Repo, nextRef: string, prevRef: string) {
+    const id = ++requestId.current
+    setStatus({ kind: 'loading' })
+    try {
+      const list = await fetchCommits(r.owner, r.repo, prevRef ? { prev: prevRef, next: nextRef } : { next: nextRef })
+      if (id !== requestId.current) return
+      setCommits(list)
+      const newest = list.map((c) => c.commit.committer?.date ?? '').sort().pop()
+      if (newest) setDate(newest.slice(0, 10))
+      setStatus({ kind: 'ok' })
+    } catch (e) {
+      if (id === requestId.current) setStatus({ kind: 'error', message: errorMessage(e) })
+    }
+  }
+
+  async function loadRepo(input: string) {
+    const r = parseRepoUrl(input)
+    if (!r) {
+      requestId.current++
+      setStatus({ kind: 'error', message: 'Enter a GitHub repo like owner/repo.' })
+      return
+    }
+    const id = ++requestId.current
+    setStatus({ kind: 'loading' })
+    try {
+      const list = await fetchTags(r.owner, r.repo)
+      if (id !== requestId.current) return
+      const n = list[0] ?? 'HEAD'
+      const p = defaultPrev(list, n)
+      setRepo(r)
+      setTags(list)
+      setNext(n)
+      setPrev(p)
+      setCommits(null)
+      await loadCommits(r, n, p)
+    } catch (e) {
+      if (id === requestId.current) setStatus({ kind: 'error', message: errorMessage(e) })
+    }
+  }
+
+  function tryExample() {
+    setRepoInput(EXAMPLE_REPO)
+    loadRepo(EXAMPLE_REPO)
+  }
+
+  function changeNext(n: string) {
+    const p = defaultPrev(tags, n)
+    setNext(n)
+    setPrev(p)
+    if (repo) loadCommits(repo, n, p)
+  }
+
+  function changePrev(p: string) {
+    setPrev(p)
+    if (repo) loadCommits(repo, next, p)
+  }
+
+  const prevOptions = next === 'HEAD' ? tags : tags.slice(tags.indexOf(next) + 1)
+  const statusText =
+    status.kind === 'loading'
+      ? 'Fetching…'
+      : status.kind === 'error'
+        ? status.message
+        : status.kind === 'ok' && commits
+          ? `${commits.length} commits · ${prev ? `${prev}…` : ''}${next}`
+          : ''
 
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
@@ -70,7 +167,7 @@ export default function ReleaseBuilder() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `release-notes-${version.trim() || date || "draft"}.md`
+    a.download = `release-notes-${version || date || "draft"}.md`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 0)
   }
@@ -95,9 +192,6 @@ export default function ReleaseBuilder() {
           shipmd
         </div>
         <div class="toolbar">
-          <button type="button" class="icon-btn" onClick={() => setText(SAMPLE_LOG)} aria-label="Load sample log" title="Load sample log">
-            {icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5')}
-          </button>
           <button
             type="button"
             class="icon-btn"
@@ -114,32 +208,70 @@ export default function ReleaseBuilder() {
 
       <section class="hero">
         <h1>
-          Release notes, formatted. <span>Paste your commits, get clean Markdown you can ship.</span>
+          Release notes, formatted. <span>Point at a GitHub repo, get clean Markdown you can ship.</span>
         </h1>
         <div class="meta">
           <span>{icon('M20 6 9 17l-5-5', 14)}deterministic</span>
           <span>{icon('M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5', 14)}conventional commits</span>
           <span>{icon('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 14)}runs in your browser</span>
         </div>
-        <button type="button" class="link-btn" onClick={() => setText(SAMPLE_LOG)}>
-          Load sample log {icon('M12 5v14M19 12l-7 7-7-7', 14)}
+        <button type="button" class="link-btn" onClick={tryExample}>
+          Try an example {icon('M12 5v14M19 12l-7 7-7-7', 14)}
         </button>
       </section>
 
       <main class="grid">
         <section class="col">
           <div class="section-head">
-            <label class="eyebrow" for="log-input">
-              Raw commits
+            <label class="eyebrow" for="repo-input">
+              Repository
             </label>
           </div>
-          <textarea
-            id="log-input"
-            value={text}
-            onInput={(e) => setText(e.currentTarget.value)}
-            spellcheck={false}
-            placeholder={'Paste git log --oneline v1.1.0..HEAD\n\na1b2c3d feat(auth): add SSO login (#12)'}
-          />
+          <form
+            class="repo-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              loadRepo(repoInput)
+            }}
+          >
+            <input
+              id="repo-input"
+              type="text"
+              value={repoInput}
+              placeholder="github.com/owner/repo"
+              spellcheck={false}
+              autocomplete="off"
+              onInput={(e) => setRepoInput(e.currentTarget.value)}
+            />
+            <button type="submit" class="btn primary">
+              Fetch
+            </button>
+          </form>
+          {repo && (
+            <div class="fields">
+              <label class="field">
+                New
+                <select value={next} onChange={(e) => changeNext(e.currentTarget.value)}>
+                  {tags.map((t) => (
+                    <option value={t}>{t}</option>
+                  ))}
+                  <option value="HEAD">HEAD (unreleased)</option>
+                </select>
+              </label>
+              <label class="field">
+                Previous
+                <select value={prev} onChange={(e) => changePrev(e.currentTarget.value)}>
+                  {prevOptions.map((t) => (
+                    <option value={t}>{t}</option>
+                  ))}
+                  <option value="">— none —</option>
+                </select>
+              </label>
+            </div>
+          )}
+          <p class={`status${status.kind === 'error' ? ' error' : ''}`} role="status">
+            {statusText}
+          </p>
           <div class="pills" role="group" aria-label="Options">
             {pill('Hide chores/CI', hideChores, setHideChores)}
             {pill('Strip scopes', stripScopes, setStripScopes)}
@@ -148,23 +280,6 @@ export default function ReleaseBuilder() {
           <details>
             <summary>{icon('m9 18 6-6-6-6', 14)}Advanced options</summary>
             <div class="fields">
-              <label class="field">
-                Version tag
-                <input type="text" value={version} placeholder="v1.2.0" onInput={(e) => setVersion(e.currentTarget.value)} />
-              </label>
-              <label class="field">
-                Previous tag
-                <input
-                  type="text"
-                  value={previousVersion}
-                  placeholder="v1.1.0"
-                  onInput={(e) => setPreviousVersion(e.currentTarget.value)}
-                />
-              </label>
-              <label class="field">
-                GitHub owner/repo
-                <input type="text" value={repoSlug} placeholder="owner/repo" onInput={(e) => setRepoSlug(e.currentTarget.value)} />
-              </label>
               <label class="field">
                 Date
                 <input type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
