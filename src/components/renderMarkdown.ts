@@ -1,4 +1,4 @@
-// Renders the small Markdown subset that src/core/formatter.ts emits.
+// Renders the Markdown that src/core/formatter.ts emits as a styled release card.
 // All text is HTML-escaped before any markup is added, so user input can't inject HTML.
 
 const SECTION_CLASS: Record<string, string> = {
@@ -10,40 +10,81 @@ const SECTION_CLASS: Record<string, string> = {
   'Chores & Docs': 'chores',
 }
 
+interface Section {
+  title: string
+  items: string[]
+}
+
 function escape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function inline(raw: string): string {
+function link(href: string, text: string, cls = ''): string {
+  return `<a${cls ? ` class="${cls}"` : ''} href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
+}
+
+function item(raw: string): string {
   let s = escape(raw)
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-  s = s.replace(/(^|\s)_([^_]+)_(?=\s|$)/g, '$1<em>$2</em>')
-  return s
+  let scope = ''
+  const m = s.match(/^\*\*([^*]+):\*\*\s*/)
+  if (m) {
+    scope = `<span class="rn-scope">${m[1]}</span>`
+    s = s.slice(m[0].length)
+  }
+  // trailing refs: "(#1, [#2](url))"
+  let refs = ''
+  const r = s.match(/\s*\(((?:\[?#\d+\]?(?:\(https?:\/\/[^)\s]+\))?(?:, )?)+)\)$/)
+  if (r) {
+    s = s.slice(0, r.index)
+    refs = r[1]
+      .split(', ')
+      .map((ref) => {
+        const l = ref.match(/^\[(#\d+)\]\((https?:\/\/[^)\s]+)\)$/)
+        return l ? link(l[2], l[1], 'rn-ref') : `<span class="rn-ref">${ref}</span>`
+      })
+      .join('')
+  }
+  return `<li>${scope}<span class="rn-text">${s}</span>${refs ? `<span class="rn-refs">${refs}</span>` : ''}</li>`
 }
 
 export function renderMarkdown(md: string): string {
-  const out: string[] = []
-  let inList = false
+  let heading = ''
+  let footer = ''
+  let empty = false
+  const sections: Section[] = []
   for (const line of md.split('\n')) {
-    if (line.startsWith('- ')) {
-      if (!inList) out.push('<ul>')
-      inList = true
-      out.push(`<li>${inline(line.slice(2))}</li>`)
-      continue
-    }
-    if (inList) out.push('</ul>')
-    inList = false
-    if (line.startsWith('### ')) {
-      const title = line.slice(4)
-      out.push(`<h3 class="sec sec-${SECTION_CLASS[title] ?? 'other'}">${escape(title)}</h3>`)
-    } else if (line.startsWith('## ')) {
-      out.push(`<h2>${inline(line.slice(3))}</h2>`)
-    } else if (line.trim()) {
-      out.push(`<p>${inline(line)}</p>`)
-    }
+    if (line.startsWith('## ')) heading = line.slice(3)
+    else if (line.startsWith('### ')) sections.push({ title: line.slice(4), items: [] })
+    else if (line.startsWith('- ') && sections.length) sections[sections.length - 1].items.push(line.slice(2))
+    else if (line.startsWith('**Full Changelog**')) footer = line
+    else if (line.startsWith('_No notable changes._')) empty = true
   }
-  if (inList) out.push('</ul>')
-  return out.join('')
+
+  const hm = heading.match(/^(\S+)(?:\s+\((\d{4}-\d{2}-\d{2})\))?$/)
+  const tag = hm ? hm[1] : 'Unreleased'
+  const date = hm?.[2] ?? ''
+  const total = sections.reduce((n, s) => n + s.items.length, 0)
+
+  const stats = sections
+    .map((s) => `<span class="rn-stat sec-${SECTION_CLASS[s.title] ?? 'other'}"><i></i>${s.items.length} ${escape(s.title)}</span>`)
+    .join('')
+
+  let out =
+    `<div class="rn-hero"><div class="rn-hero-top"><span class="rn-tag">${escape(tag)}</span>` +
+    `${date ? `<span class="rn-date">${date}</span>` : ''}</div>` +
+    `<div class="rn-total">${total} ${total === 1 ? 'change' : 'changes'}</div>` +
+    `${stats ? `<div class="rn-stats">${stats}</div>` : ''}</div>`
+
+  if (empty) out += `<p class="rn-empty">No notable changes in this range.</p>`
+
+  for (const s of sections) {
+    out +=
+      `<section class="rn-sec sec-${SECTION_CLASS[s.title] ?? 'other'}">` +
+      `<h3><span class="rn-badge">${escape(s.title)}</span><span class="rn-n">${s.items.length}</span></h3>` +
+      `<ul>${s.items.map(item).join('')}</ul></section>`
+  }
+
+  const fm = footer.match(/(https?:\/\/\S+)$/)
+  if (fm) out += `<div class="rn-foot">${link(escape(fm[1]), 'Full Changelog →', 'rn-full')}</div>`
+  return out
 }

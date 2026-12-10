@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { parse } from '../core/parser.ts'
-import { format, buildPolishPrompt } from '../core/formatter.ts'
+import { format } from '../core/formatter.ts'
 import { DEFAULT_OPTIONS } from '../core/types.ts'
 import { SAMPLE_LOG } from '../core/samples.ts'
 import { renderMarkdown } from './renderMarkdown.ts'
@@ -26,7 +26,7 @@ export default function ReleaseBuilder() {
   const [date, setDate] = useState('')
   const [view, setView] = useState<'preview' | 'markdown'>('preview')
   const [theme, setTheme] = useState<Theme>('light')
-  const [copied, setCopied] = useState<'md' | 'prompt' | null>(null)
+  const [copied, setCopied] = useState<'md' | null>(null)
 
   // Set client-only values after hydration so server and client markup match.
   useEffect(() => {
@@ -63,9 +63,9 @@ export default function ReleaseBuilder() {
     setTheme(next)
   }
 
-  async function copy(kind: 'md' | 'prompt') {
+  async function copy(kind: 'md') {
     try {
-      await navigator.clipboard.writeText(kind === 'md' ? output : buildPolishPrompt(output))
+      await navigator.clipboard.writeText(output)
       setCopied(kind)
       setTimeout(() => setCopied(null), 1500)
     } catch {}
@@ -237,9 +237,6 @@ export default function ReleaseBuilder() {
               <div class="actions">
                 <button type="button" class="btn primary" onClick={() => copy('md')}>
                   {copied === 'md' ? 'Copied' : 'Copy Markdown'}
-                </button>
-                <button type="button" class="btn" onClick={() => copy('prompt')}>
-                  {copied === 'prompt' ? 'Copied' : 'Copy AI Polish Prompt'}
                 </button>
                 <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
                   {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md
