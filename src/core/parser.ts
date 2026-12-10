@@ -33,7 +33,8 @@ function uniqueRefs(text: string): string[] {
 function stripMarkers(line: string): string {
   let s = line.trim()
   s = s.replace(/^[-*]\s+/, '')
-  s = s.replace(HASH_RE, '')
+  const noHash = s.replace(HASH_RE, '')
+  s = noHash === s ? s : noHash.replace(/^\([^)]*\)\s*/, '')
   s = s.replace(/^[-*]\s+/, '')
   return s.trim()
 }
@@ -41,7 +42,7 @@ function stripMarkers(line: string): string {
 function parseLine(line: string): Entry | null {
   const raw = line.trim()
   const text = stripMarkers(line)
-  if (!text || TRAILER_RE.test(text) || MERGE_RE.test(text)) return null
+  if (!text || /^[-*]$/.test(text) || TRAILER_RE.test(text) || MERGE_RE.test(text)) return null
 
   const refs = uniqueRefs(text)
   let body = text

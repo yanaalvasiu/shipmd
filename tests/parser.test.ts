@@ -105,3 +105,24 @@ describe('format', () => {
     expect(buildPolishPrompt('- a')).toContain('- a')
   })
 })
+
+describe('core fixes', () => {
+  it('keeps emoji/punctuation-only summaries distinct', () => {
+    const out = format(parse('feat: 🚀\nfeat: 🎉\nfeat: !!!'))
+    expect(out).toContain('- 🚀')
+    expect(out).toContain('- 🎉')
+    expect(out).toContain('- !!!')
+  })
+  it('keeps dots between digits in dedupe key', () => {
+    const out = format(parse('fix: support v1.2\nfix: support v12'))
+    expect(out).toContain('support v1.2')
+    expect(out).toContain('support v12')
+  })
+  it('parses decorated oneline', () => {
+    expect(parse('a1b2c3d (HEAD -> main, tag: v1.0) feat: add x')[0]).toMatchObject({ section: 'features', summary: 'add x' })
+  })
+  it('ignores lone bullets', () => {
+    expect(parse('a\n-')).toHaveLength(1)
+    expect(parse('  *  ')).toEqual([])
+  })
+})

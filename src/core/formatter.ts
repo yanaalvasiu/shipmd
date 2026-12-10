@@ -10,7 +10,8 @@ const SECTIONS: [Section, string][] = [
   ['chores', 'Chores & Docs'],
 ]
 
-const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim()
+const key = (s: string) =>
+  s.toLowerCase().replace(/(?<=\d)\.(?=\d)|[^\p{L}\p{N} ]/gu, m => (m === '.' ? '.' : '')).trim() || s.trim().toLowerCase()
 
 function line(e: Entry, o: FormatOptions & typeof DEFAULT_OPTIONS): string {
   const scope = e.scope && !o.stripScopes ? `**${e.scope}:** ` : ''
