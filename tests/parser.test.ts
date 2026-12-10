@@ -49,4 +49,21 @@ describe('parse', () => {
     expect(entries.some(e => e.breaking)).toBe(true)
     expect(entries.some(e => e.bot)).toBe(true)
   })
+  it('keeps hex-letter words', () => {
+    expect(parse('defaced the logo')[0].summary).toBe('defaced the logo')
+    expect(parse('a1b2c3d fix: x')[0].summary).toBe('x')
+  })
+  it('ignores hex colours as refs', () => {
+    const e = parse('fix: set color #123456')[0]
+    expect(e.refs).toEqual([])
+    expect(e.summary).toBe('set color #123456')
+    expect(parse('fix: a (#12) and #15')[0].refs).toEqual(['#12', '#15'])
+    expect(parse('fix: abc#12')[0].refs).toEqual([])
+  })
+  it('bulleted BREAKING CHANGE marks subject', () => {
+    const log = 'commit ' + 'c'.repeat(40) + '\n\n    feat: a\n\n    - BREAKING-CHANGE: tokens rotate\n'
+    const r = parse(log)
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ section: 'breaking', breaking: true })
+  })
 })

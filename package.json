@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Turn a git log into clean release notes.",
   "type": "module",
+  "engines": { "node": ">=22" },
   "bin": {
     "changelog-release-builder": "dist/bin/cli.js"
   },

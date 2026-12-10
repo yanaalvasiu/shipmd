@@ -5,6 +5,9 @@ const HEADER_RE = /^(Author|Date|Merge|Commit|AuthorDate|CommitDate):/
 const TRAILER_RE = /^(Co-authored-by|Signed-off-by):/i
 const MERGE_RE = /^Merge (pull request|branch|remote-tracking branch|tag)\b/i
 const BREAKING_RE = /^BREAKING[ -]CHANGE:/
+const HASH_RE = /^(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b\s*/
+// Max 5 digits so 6-digit hex colours (#123456) are not read as refs.
+const REF_SRC = '(?<![^\\s(])#\\d{1,5}\\b'
 const CONVENTIONAL_RE = /^([A-Za-z][\w-]*)(?:\(([^)]*)\))?(!)?:\s*(.*)$/
 const BOT_RE = /dependabot|renovate/i
 const BOT_PREFIX_RE = /^(chore|build)\(deps(-dev)?\)/i
@@ -24,13 +27,13 @@ const TYPE_SECTION: Record<string, Section> = {
 }
 
 function uniqueRefs(text: string): string[] {
-  return [...new Set(text.match(/#\d+/g) ?? [])]
+  return [...new Set(text.match(new RegExp(REF_SRC, 'g')) ?? [])]
 }
 
 function stripMarkers(line: string): string {
   let s = line.trim()
   s = s.replace(/^[-*]\s+/, '')
-  s = s.replace(/^[0-9a-f]{7,40}\b\s*/, '')
+  s = s.replace(HASH_RE, '')
   s = s.replace(/^[-*]\s+/, '')
   return s.trim()
 }
@@ -42,8 +45,8 @@ function parseLine(line: string): Entry | null {
 
   const refs = uniqueRefs(text)
   let body = text
-    .replace(/\s*\(\s*#\d+(?:\s*,\s*#\d+)*\s*\)/g, '')
-    .replace(/\s*#\d+/g, '')
+    .replace(new RegExp('\\s*\\(\\s*' + REF_SRC + '(?:\\s*,\\s*' + REF_SRC + ')*\\s*\\)', 'g'), '')
+    .replace(new RegExp('\\s*' + REF_SRC, 'g'), '')
     .trim()
 
   let type: string | undefined
@@ -104,7 +107,7 @@ function parseGitLog(lines: string[]): Entry[] {
       continue
     }
     // body
-    if (BREAKING_RE.test(text)) {
+    if (BREAKING_RE.test(text.replace(/^[-*]\s+/, ''))) {
       if (subject) markBreaking(subject)
     } else if (/^[-*]\s+/.test(text)) {
       const e = parseLine(text)
