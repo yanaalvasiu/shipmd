@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { run } from '../bin/cli.ts'
 
@@ -24,5 +25,16 @@ describe('cli run', () => {
     const r = run(['--help'], '')
     expect(r.code).toBe(0)
     expect(r.out).toContain('Usage')
+  })
+})
+
+describe('cli main', () => {
+  it('value flags work end-to-end via stdin', () => {
+    const out = execFileSync(
+      'node',
+      ['bin/cli.ts', '--version', 'v1.4.0', '--prev', 'v1.3.0', '--repo', 'o/r', '--date', '2026-12-10'],
+      { input: 'fix: a', encoding: 'utf8' },
+    )
+    expect(out).toContain('compare/v1.3.0...v1.4.0')
   })
 })

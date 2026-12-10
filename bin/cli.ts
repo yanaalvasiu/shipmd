@@ -13,25 +13,29 @@ const USAGE = `Usage: changelog-release-builder [file] [--version v1.4.0] [--pre
 Reads the file (or stdin) and writes Markdown release notes to stdout.
 `
 
+function parseCli(argv: string[]) {
+  return parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      version: { type: 'string' },
+      prev: { type: 'string' },
+      repo: { type: 'string' },
+      date: { type: 'string' },
+      'show-chores': { type: 'boolean' },
+      'no-improvements': { type: 'boolean' },
+      'strip-scopes': { type: 'boolean' },
+      'no-dedupe': { type: 'boolean' },
+      'keep-bots': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  })
+}
+
 export function run(argv: string[], input: string): { code: number; out: string; err: string } {
   let parsed
   try {
-    parsed = parseArgs({
-      args: argv,
-      allowPositionals: true,
-      options: {
-        version: { type: 'string' },
-        prev: { type: 'string' },
-        repo: { type: 'string' },
-        date: { type: 'string' },
-        'show-chores': { type: 'boolean' },
-        'no-improvements': { type: 'boolean' },
-        'strip-scopes': { type: 'boolean' },
-        'no-dedupe': { type: 'boolean' },
-        'keep-bots': { type: 'boolean' },
-        help: { type: 'boolean', short: 'h' },
-      },
-    })
+    parsed = parseCli(argv)
   } catch (e) {
     return { code: 1, out: '', err: `${(e as Error).message}\n${USAGE}` }
   }
@@ -54,14 +58,15 @@ export function run(argv: string[], input: string): { code: number; out: string;
 
 function main(): void {
   const argv = process.argv.slice(2)
-  const file = (() => {
-    try {
-      return parseArgs({ args: argv, allowPositionals: true, strict: false }).positionals[0]
-    } catch {
-      return undefined
-    }
-  })()
-  const wantsHelp = argv.includes('-h') || argv.includes('--help')
+  let file: string | undefined
+  let wantsHelp = false
+  try {
+    const p = parseCli(argv)
+    file = p.positionals[0]
+    wantsHelp = !!p.values.help
+  } catch {
+    wantsHelp = true // bad flags: run() reports usage, no input needed
+  }
   if (!file && !wantsHelp && process.stdin.isTTY) {
     process.stderr.write(USAGE)
     process.exit(1)
