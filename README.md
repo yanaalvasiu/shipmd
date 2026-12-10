@@ -22,10 +22,10 @@ npm run dev
 
 ## CLI
 
-Requires Node 22+. The CLI reads a file or stdin and writes Markdown to stdout.
+Requires Node 22+. The CLI reads a file or stdin and writes Markdown to stdout. The npm package is `shipmd-cli`; it installs a `shipmd` command (`npm i -g shipmd-cli`), or run it without installing via `npx shipmd-cli`.
 
 ```sh
-git log v1.3.0..HEAD --oneline | npx shipmd --version v1.4.0 --prev v1.3.0 --repo owner/repo
+git log v1.3.0..HEAD --oneline | npx shipmd-cli --version v1.4.0 --prev v1.3.0 --repo owner/repo
 ```
 
 ```sh
@@ -33,7 +33,7 @@ git log v1.3.0..HEAD --oneline | npx shipmd --version v1.4.0 --prev v1.3.0 --rep
 shipmd log.txt --version v1.4.0 --date 2026-12-10 --show-chores
 
 # full log without merge commits, scopes removed
-git log v1.3.0..HEAD --no-merges | npx shipmd --strip-scopes
+git log v1.3.0..HEAD --no-merges | npx shipmd-cli --strip-scopes
 ```
 
 From a clone, run `npm run build:cli` first and use `node dist/bin/cli.js` in place of `shipmd`.

@@ -1,5 +1,5 @@
 {
-  "name": "shipmd",
+  "name": "shipmd-cli",
   "version": "0.1.0",
   "description": "Turn a git log into clean release notes.",
   "license": "MIT",

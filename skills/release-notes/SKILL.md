@@ -18,7 +18,7 @@ Do not parse, group, reword or filter commits yourself.
 4. Run:
 
    ```sh
-   git log <prev>..HEAD --no-merges | npx shipmd --version <v> --prev <prev> --repo <owner/repo>
+   git log <prev>..HEAD --no-merges | npx shipmd-cli --version <v> --prev <prev> --repo <owner/repo>
    ```
 
 5. Return the CLI output verbatim as Markdown.
