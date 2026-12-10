@@ -1,4 +1,4 @@
-# changelog-release-builder
+# shipmd
 
 Turn a git log into grouped Markdown release notes, in the browser, from the command line, or through an agent skill.
 
@@ -25,18 +25,18 @@ npm run dev
 Requires Node 22+. The CLI reads a file or stdin and writes Markdown to stdout.
 
 ```sh
-git log v1.3.0..HEAD --oneline | npx changelog-release-builder --version v1.4.0 --prev v1.3.0 --repo owner/repo
+git log v1.3.0..HEAD --oneline | npx shipmd --version v1.4.0 --prev v1.3.0 --repo owner/repo
 ```
 
 ```sh
 # from a file, with a date, keeping chores
-changelog-release-builder log.txt --version v1.4.0 --date 2026-12-10 --show-chores
+shipmd log.txt --version v1.4.0 --date 2026-12-10 --show-chores
 
 # full log without merge commits, scopes removed
-git log v1.3.0..HEAD --no-merges | npx changelog-release-builder --strip-scopes
+git log v1.3.0..HEAD --no-merges | npx shipmd --strip-scopes
 ```
 
-From a clone, run `npm run build:cli` first and use `node dist/bin/cli.js` in place of `changelog-release-builder`.
+From a clone, run `npm run build:cli` first and use `node dist/bin/cli.js` in place of `shipmd`.
 
 ### Options
 
@@ -97,11 +97,11 @@ First time:
 
 ```sh
 cd /var/www
-sudo git clone <repo-url> changelog-release-builder
-cd changelog-release-builder
+sudo git clone <repo-url> shipmd
+cd shipmd
 npm ci && npm run build
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/changelog-release-builder
-sudo ln -s /etc/nginx/sites-available/changelog-release-builder /etc/nginx/sites-enabled/
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/shipmd
+sudo ln -s /etc/nginx/sites-available/shipmd /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -114,7 +114,7 @@ sudo certbot --nginx -d <your-domain>
 To update:
 
 ```sh
-cd /var/www/changelog-release-builder && git pull && npm ci && npm run build
+cd /var/www/shipmd && git pull && npm ci && npm run build
 ```
 
 nginx serves `dist/site` directly, so no reload is needed after a rebuild. The server block is in `deploy/nginx.conf`.
