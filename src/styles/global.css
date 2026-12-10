@@ -700,3 +700,38 @@ a.rn-ref:hover,
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Single column: input first; release card appears above it once commits are entered */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.stack .card textarea {
+  height: 280px;
+}
+
+.stack .card .rendered,
+.stack .card pre {
+  height: auto;
+  max-height: 640px;
+  animation: rise 0.25s ease-out;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack .card .rendered,
+  .stack .card pre { animation: none; }
+}
+
+.hero {
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+}

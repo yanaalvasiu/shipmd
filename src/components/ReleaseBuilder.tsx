@@ -129,7 +129,42 @@ export default function ReleaseBuilder() {
         </button>
       </section>
 
-      <main class="grid">
+      <main class="stack">
+        {text.trim() !== '' && (
+        <section class="col" aria-label="Release notes output">
+          <div class="card">
+            <div class="card-head">
+              <span class="eyebrow">release.md</span>
+              <div class="segmented" role="group" aria-label="Output view">
+                <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}>
+                  Preview
+                </button>
+                <button type="button" aria-pressed={view === 'markdown'} onClick={() => setView('markdown')}>
+                  Markdown
+                </button>
+              </div>
+            </div>
+            {view === 'preview' ? (
+              <div class="rendered" aria-live="polite" dangerouslySetInnerHTML={{ __html: html }} />
+            ) : (
+              <pre aria-live="polite">{output}</pre>
+            )}
+            <div class="card-foot">
+              <span class="count">
+                {changeCount} {changeCount === 1 ? 'change' : 'changes'}
+              </span>
+              <div class="actions">
+                <button type="button" class="btn primary" onClick={() => copy('md')}>
+                  {copied === 'md' ? 'Copied' : 'Copy Markdown'}
+                </button>
+                <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
+                  {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
         <section class="col">
           <div class="card">
             <div class="card-head">
@@ -202,48 +237,6 @@ export default function ReleaseBuilder() {
               </label>
             </div>
           </details>
-        </section>
-
-        <section class="col" aria-label="Release notes output">
-          <div class="card">
-            <div class="card-head">
-              <span class="eyebrow">release.md</span>
-              <div class="segmented" role="group" aria-label="Output view">
-                <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}>
-                  Preview
-                </button>
-                <button type="button" aria-pressed={view === 'markdown'} onClick={() => setView('markdown')}>
-                  Markdown
-                </button>
-              </div>
-            </div>
-            {!text.trim() ? (
-              <div class="empty">
-                <div class="empty-icon">{icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', 22)}</div>
-                <p>Paste commits on the left to see release notes here.</p>
-                <button type="button" class="btn" onClick={() => setText(SAMPLE_LOG)}>
-                  Try the sample log
-                </button>
-              </div>
-            ) : view === 'preview' ? (
-              <div class="rendered" aria-live="polite" dangerouslySetInnerHTML={{ __html: html }} />
-            ) : (
-              <pre aria-live="polite">{output}</pre>
-            )}
-            <div class="card-foot">
-              <span class="count">
-                {changeCount} {changeCount === 1 ? 'change' : 'changes'}
-              </span>
-              <div class="actions">
-                <button type="button" class="btn primary" onClick={() => copy('md')}>
-                  {copied === 'md' ? 'Copied' : 'Copy Markdown'}
-                </button>
-                <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
-                  {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md
-                </button>
-              </div>
-            </div>
-          </div>
         </section>
       </main>
     </div>
