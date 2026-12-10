@@ -13,7 +13,7 @@ Turn a git log into grouped Markdown release notes, in the browser, from the com
 
 ## Web UI
 
-Paste a log into the Raw commits box; the release notes appear above it and update as you type. "Load sample" fills in an example. Advanced options set the version, previous tag, GitHub `owner/repo`, date and the filters. Switch between a styled preview and raw Markdown, then copy the Markdown, copy self-contained HTML, or download a `.md` file.
+Paste a log into the Raw commits box; the release notes appear above it and update as you type. "Load sample" fills in an example. Advanced options set the version, previous tag, GitHub `owner/repo`, date and the filters. Switch between a styled preview and raw Markdown, then copy the Markdown, copy self-contained HTML, copy an embed snippet, or download a `.md` file.
 
 ```sh
 npm install
@@ -53,6 +53,7 @@ From a clone, run `npm run build:cli` first and use `node dist/bin/cli.js` in pl
 | `--keep-bots` | `filterBots: false` | bot bumps removed |
 | `--format html` | n/a | Markdown |
 | `--no-styles` | `styles: false` | styles included with `--format html` |
+| `--theme dark\|auto` | `theme` | light |
 
 The compare link at the bottom needs `--repo`, `--version` and `--prev` together.
 
@@ -72,7 +73,23 @@ git log v1.3.0..HEAD --oneline | npx shipmd-cli --version v1.4.0 --prev v1.3.0 -
 git log v1.3.0..HEAD --oneline | npx shipmd-cli --format html --version v1.4.0 > release.html
 ```
 
-Theme it by overriding the variables: `--shipmd-text`, `--shipmd-muted`, `--shipmd-border`, `--shipmd-soft`, `--shipmd-accent`. Dark mode follows `prefers-color-scheme`.
+Theme it by overriding the variables: `--shipmd-text`, `--shipmd-muted`, `--shipmd-border`, `--shipmd-soft`, `--shipmd-accent`. The card is light by default; pass `--theme dark`, or `--theme auto` to follow the visitor's OS setting.
+
+**Embed with a script tag.** No build step. Load the web component once, then point it at a Markdown file you publish (for example the one CI generates above), or put the Markdown inline. The Copy embed button in the web UI gives you the inline version ready to paste.
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/shipmd-cli@0/dist/src/embed.js"></script>
+
+<shipmd-release src="/changelog/v1.4.0.md"></shipmd-release>
+
+<shipmd-release theme="auto">
+  ### Features
+
+  - **ui:** add dark mode (#22)
+</shipmd-release>
+```
+
+The card renders in a shadow root, so your page's CSS can't break it and its CSS can't leak out. The `--shipmd-*` variables still work for theming. `theme` is `light` (default), `dark` or `auto`. A `src` on another domain needs CORS. The CDN link works once the package is published to npm.
 
 **As a library.** `npm i shipmd-cli`, then:
 
@@ -83,7 +100,7 @@ const md = releaseNotes(gitLog, { version: 'v1.4.0', previousVersion: 'v1.3.0', 
 const html = releaseNotes(gitLog, { version: 'v1.4.0', output: 'html', styles: true })
 ```
 
-`releaseNotes` takes the same options as the CLI (`hideChores`, `includeImprovements`, `stripScopes`, `deduplicate`, `filterBots`, `repoSlug`, `version`, `previousVersion`, `date`) plus `output: 'markdown' | 'html'` and `styles`. Types are included. It has no runtime dependencies and runs in Node or the browser.
+`releaseNotes` takes the same options as the CLI (`hideChores`, `includeImprovements`, `stripScopes`, `deduplicate`, `filterBots`, `repoSlug`, `version`, `previousVersion`, `date`) plus `output: 'markdown' | 'html'`, `styles` and `theme`. Types are included. It has no runtime dependencies and runs in Node or the browser.
 
 ## Agent skill
 

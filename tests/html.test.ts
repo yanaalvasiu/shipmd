@@ -38,6 +38,15 @@ describe('renderHtml', () => {
   })
 })
 
+describe('theme', () => {
+  it('defaults to light and opts into dark or auto', () => {
+    expect(renderHtml('- a\n')).toContain('<div class="shipmd">')
+    expect(renderHtml('- a\n', { theme: 'dark' })).toContain('<div class="shipmd shipmd-dark">')
+    expect(run(['--format', 'html', '--theme', 'auto'], 'fix: a').out).toContain('shipmd shipmd-auto')
+    expect(RELEASE_CSS).not.toMatch(/prefers-color-scheme: dark\) \{\s*\.shipmd \{/)
+  })
+})
+
 describe('releaseNotes', () => {
   it('returns markdown by default', () => {
     expect(releaseNotes('fix: a')).toBe('### Bug Fixes\n\n- a\n')

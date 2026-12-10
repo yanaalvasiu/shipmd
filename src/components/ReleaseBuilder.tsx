@@ -4,6 +4,7 @@ import { format } from '../core/formatter.ts'
 import { DEFAULT_OPTIONS } from '../core/types.ts'
 import { SAMPLE_LOG } from '../core/samples.ts'
 import { renderHtml, RELEASE_CSS } from '../core/html.ts'
+import { embedSnippet } from '../embed/markdown.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -26,7 +27,7 @@ export default function ReleaseBuilder() {
   const [date, setDate] = useState('')
   const [view, setView] = useState<'preview' | 'markdown'>('preview')
   const [theme, setTheme] = useState<Theme>('light')
-  const [copied, setCopied] = useState<'md' | 'html' | null>(null)
+  const [copied, setCopied] = useState<'md' | 'html' | 'embed' | null>(null)
 
   // Set client-only values after hydration so server and client markup match.
   useEffect(() => {
@@ -63,9 +64,11 @@ export default function ReleaseBuilder() {
     setTheme(next)
   }
 
-  async function copy(kind: 'md' | 'html') {
+  async function copy(kind: 'md' | 'html' | 'embed') {
     try {
-      await navigator.clipboard.writeText(kind === 'md' ? output : renderHtml(output, { styles: true }))
+      await navigator.clipboard.writeText(
+        kind === 'md' ? output : kind === 'html' ? renderHtml(output, { styles: true }) : embedSnippet(output),
+      )
       setCopied(kind)
       setTimeout(() => setCopied(null), 1500)
     } catch {}
@@ -160,6 +163,9 @@ export default function ReleaseBuilder() {
                 </button>
                 <button type="button" class="btn" onClick={() => copy('html')}>
                   {copied === 'html' ? 'Copied' : 'Copy HTML'}
+                </button>
+                <button type="button" class="btn" onClick={() => copy('embed')}>
+                  {copied === 'embed' ? 'Copied' : 'Copy embed'}
                 </button>
                 <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
                   {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md
