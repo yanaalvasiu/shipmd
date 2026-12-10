@@ -362,3 +362,241 @@ details[open] summary svg {
   font-size: 13px;
   accent-color: var(--accent);
 }
+
+/* Cards: both panes share one structure (head / body / foot) */
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.08);
+}
+
+.card-head,
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 52px;
+  padding: 10px 14px;
+}
+
+.card-head {
+  border-bottom: 1px solid var(--border);
+}
+
+.card-foot {
+  border-top: 1px solid var(--border);
+  background: var(--soft);
+}
+
+.card textarea,
+.card pre,
+.card .rendered,
+.card .empty {
+  height: 440px;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+.card textarea {
+  resize: none;
+}
+
+.card textarea:focus {
+  outline: none;
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ghost {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.ghost:hover {
+  background: var(--accent-soft);
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.segmented button {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.segmented button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Rendered release notes */
+.rendered {
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.rendered h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.rendered h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rendered h3:first-child,
+.rendered h2 + h3 {
+  margin-top: 0;
+}
+
+.rendered h3::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--dot, var(--muted));
+}
+
+.sec-breaking { --dot: #e5484d; }
+.sec-features { --dot: var(--accent); }
+.sec-fixes { --dot: #30a46c; }
+.sec-perf { --dot: #8e4ec6; }
+.sec-improvements { --dot: #f5a524; }
+.sec-chores { --dot: #8a8c91; }
+
+.rendered ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rendered li {
+  position: relative;
+  padding: 5px 0 5px 16px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.rendered li:last-child {
+  border-bottom: 0;
+}
+
+.rendered li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.rendered strong {
+  font-weight: 600;
+}
+
+.rendered a {
+  color: var(--accent);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.rendered a:hover {
+  text-decoration: underline;
+}
+
+.rendered p {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rendered p strong {
+  color: var(--text);
+}
+
+/* Empty state */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty p {
+  margin: 0;
+  max-width: 260px;
+  font-size: 13px;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 900px) {
+  .card textarea,
+  .card pre,
+  .card .rendered,
+  .card .empty {
+    height: 340px;
+  }
+}

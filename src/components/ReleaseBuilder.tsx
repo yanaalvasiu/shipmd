@@ -3,6 +3,7 @@ import { parse } from '../core/parser.ts'
 import { format, buildPolishPrompt } from '../core/formatter.ts'
 import { DEFAULT_OPTIONS } from '../core/types.ts'
 import { SAMPLE_LOG } from '../core/samples.ts'
+import { renderMarkdown } from './renderMarkdown.ts'
 
 type Theme = 'light' | 'dark'
 
@@ -23,6 +24,7 @@ export default function ReleaseBuilder() {
   const [previousVersion, setPreviousVersion] = useState('')
   const [repoSlug, setRepoSlug] = useState('')
   const [date, setDate] = useState('')
+  const [view, setView] = useState<'preview' | 'markdown'>('preview')
   const [theme, setTheme] = useState<Theme>('light')
   const [copied, setCopied] = useState<'md' | 'prompt' | null>(null)
 
@@ -47,6 +49,10 @@ export default function ReleaseBuilder() {
       }),
     [text, hideChores, stripScopes, deduplicate, filterBots, includeImprovements, version, previousVersion, repoSlug, date],
   )
+
+  const html = useMemo(() => renderMarkdown(output), [output])
+  const changeCount = output.split('\n').filter((l) => l.startsWith('- ')).length
+  const lineCount = text.split('\n').filter((l) => l.trim()).length
 
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
@@ -95,9 +101,6 @@ export default function ReleaseBuilder() {
           shipmd
         </div>
         <div class="toolbar">
-          <button type="button" class="icon-btn" onClick={() => setText(SAMPLE_LOG)} aria-label="Load sample log" title="Load sample log">
-            {icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5')}
-          </button>
           <button
             type="button"
             class="icon-btn"
@@ -128,22 +131,38 @@ export default function ReleaseBuilder() {
 
       <main class="grid">
         <section class="col">
-          <div class="section-head">
-            <label class="eyebrow" for="log-input">
-              Raw commits
-            </label>
-          </div>
-          <textarea
-            id="log-input"
-            value={text}
-            onInput={(e) => setText(e.currentTarget.value)}
-            spellcheck={false}
-            placeholder={'Paste git log --oneline v1.1.0..HEAD\n\na1b2c3d feat(auth): add SSO login (#12)'}
-          />
-          <div class="pills" role="group" aria-label="Options">
-            {pill('Hide chores/CI', hideChores, setHideChores)}
-            {pill('Strip scopes', stripScopes, setStripScopes)}
-            {pill('Deduplicate', deduplicate, setDeduplicate)}
+          <div class="card">
+            <div class="card-head">
+              <label class="eyebrow" for="log-input">
+                Raw commits
+              </label>
+              <div class="head-actions">
+                {lineCount > 0 && <span class="count">{lineCount} lines</span>}
+                {text ? (
+                  <button type="button" class="ghost" onClick={() => setText('')}>
+                    Clear
+                  </button>
+                ) : (
+                  <button type="button" class="ghost" onClick={() => setText(SAMPLE_LOG)}>
+                    Load sample
+                  </button>
+                )}
+              </div>
+            </div>
+            <textarea
+              id="log-input"
+              value={text}
+              onInput={(e) => setText(e.currentTarget.value)}
+              spellcheck={false}
+              placeholder={'Paste git log --oneline v1.1.0..HEAD\n\na1b2c3d feat(auth): add SSO login (#12)'}
+            />
+            <div class="card-foot">
+              <div class="pills" role="group" aria-label="Options">
+                {pill('Hide chores/CI', hideChores, setHideChores)}
+                {pill('Strip scopes', stripScopes, setStripScopes)}
+                {pill('Deduplicate', deduplicate, setDeduplicate)}
+              </div>
+            </div>
           </div>
           <details>
             <summary>{icon('m9 18 6-6-6-6', 14)}Advanced options</summary>
@@ -186,21 +205,48 @@ export default function ReleaseBuilder() {
         </section>
 
         <section class="col" aria-label="Release notes output">
-          <div class="section-head">
-            <span class="eyebrow">Preview release.md</span>
-            <div class="actions">
-              <button type="button" class="btn primary" onClick={() => copy('md')}>
-                {copied === 'md' ? 'Copied' : 'Copy Markdown'}
-              </button>
-              <button type="button" class="btn" onClick={() => copy('prompt')}>
-                {copied === 'prompt' ? 'Copied' : 'Copy AI Polish Prompt'}
-              </button>
-              <button type="button" class="btn" onClick={download}>
-                {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}Download .md
-              </button>
+          <div class="card">
+            <div class="card-head">
+              <span class="eyebrow">release.md</span>
+              <div class="segmented" role="group" aria-label="Output view">
+                <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}>
+                  Preview
+                </button>
+                <button type="button" aria-pressed={view === 'markdown'} onClick={() => setView('markdown')}>
+                  Markdown
+                </button>
+              </div>
+            </div>
+            {!text.trim() ? (
+              <div class="empty">
+                <div class="empty-icon">{icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5', 22)}</div>
+                <p>Paste commits on the left to see release notes here.</p>
+                <button type="button" class="btn" onClick={() => setText(SAMPLE_LOG)}>
+                  Try the sample log
+                </button>
+              </div>
+            ) : view === 'preview' ? (
+              <div class="rendered" aria-live="polite" dangerouslySetInnerHTML={{ __html: html }} />
+            ) : (
+              <pre aria-live="polite">{output}</pre>
+            )}
+            <div class="card-foot">
+              <span class="count">
+                {changeCount} {changeCount === 1 ? 'change' : 'changes'}
+              </span>
+              <div class="actions">
+                <button type="button" class="btn primary" onClick={() => copy('md')}>
+                  {copied === 'md' ? 'Copied' : 'Copy Markdown'}
+                </button>
+                <button type="button" class="btn" onClick={() => copy('prompt')}>
+                  {copied === 'prompt' ? 'Copied' : 'Copy AI Polish Prompt'}
+                </button>
+                <button type="button" class="btn" onClick={download} aria-label="Download .md" title="Download .md">
+                  {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}.md
+                </button>
+              </div>
             </div>
           </div>
-          <pre aria-live="polite">{output}</pre>
         </section>
       </main>
     </div>
