@@ -70,7 +70,7 @@ export default function ReleaseBuilder() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `release-notes-${version.trim() || date}.md`
+    a.download = `release-notes-${version.trim() || date || "draft"}.md`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 0)
   }
@@ -81,32 +81,64 @@ export default function ReleaseBuilder() {
     </button>
   )
 
+  const icon = (d: string, size = 16) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+
   return (
-    <div class="app">
+    <div class="wrap">
       <header class="header">
         <div class="brand">
-          <img src="/logo.png" width="32" height="32" alt="" />
-          <h1>shipmd</h1>
+          <img src="/logo.png" width="28" height="28" alt="" />
+          shipmd
         </div>
-        <button type="button" onClick={() => setText(SAMPLE_LOG)}>
-          Load Sample Log
-        </button>
-        <button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-          {theme === 'dark' ? 'Light' : 'Dark'}
-        </button>
+        <div class="toolbar">
+          <button type="button" class="icon-btn" onClick={() => setText(SAMPLE_LOG)} aria-label="Load sample log" title="Load sample log">
+            {icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5')}
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title="Toggle theme"
+          >
+            {theme === 'dark'
+              ? icon('M12 3v2M12 19v2M5 5l1.5 1.5M17.5 17.5 19 19M3 12h2M19 12h2M5 19l1.5-1.5M17.5 6.5 19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z')
+              : icon('M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z')}
+          </button>
+        </div>
       </header>
 
+      <section class="hero">
+        <h1>
+          Release notes, formatted. <span>Paste your commits, get clean Markdown you can ship.</span>
+        </h1>
+        <div class="meta">
+          <span>{icon('M20 6 9 17l-5-5', 14)}deterministic</span>
+          <span>{icon('M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5', 14)}conventional commits</span>
+          <span>{icon('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 14)}runs in your browser</span>
+        </div>
+        <button type="button" class="link-btn" onClick={() => setText(SAMPLE_LOG)}>
+          Load sample log {icon('M12 5v14M19 12l-7 7-7-7', 14)}
+        </button>
+      </section>
+
       <main class="grid">
-        <section class="panel">
-          <label class="label" for="log-input">
-            Paste your git log (e.g. <code>git log --oneline v1.1.0..HEAD</code>)
-          </label>
+        <section class="col">
+          <div class="section-head">
+            <label class="eyebrow" for="log-input">
+              Raw commits
+            </label>
+          </div>
           <textarea
             id="log-input"
             value={text}
             onInput={(e) => setText(e.currentTarget.value)}
             spellcheck={false}
-            placeholder="a1b2c3d feat(auth): add SSO login (#12)"
+            placeholder={'Paste git log --oneline v1.1.0..HEAD\n\na1b2c3d feat(auth): add SSO login (#12)'}
           />
           <div class="pills" role="group" aria-label="Options">
             {pill('Hide chores/CI', hideChores, setHideChores)}
@@ -114,7 +146,7 @@ export default function ReleaseBuilder() {
             {pill('Deduplicate', deduplicate, setDeduplicate)}
           </div>
           <details>
-            <summary>Advanced Options</summary>
+            <summary>{icon('m9 18 6-6-6-6', 14)}Advanced options</summary>
             <div class="fields">
               <label class="field">
                 Version tag
@@ -153,17 +185,20 @@ export default function ReleaseBuilder() {
           </details>
         </section>
 
-        <section class="panel" aria-label="Release notes output">
-          <div class="actions">
-            <button type="button" class="primary" onClick={() => copy('md')}>
-              {copied === 'md' ? 'Copied' : 'Copy Markdown'}
-            </button>
-            <button type="button" onClick={() => copy('prompt')}>
-              {copied === 'prompt' ? 'Copied' : 'Copy AI Polish Prompt'}
-            </button>
-            <button type="button" onClick={download}>
-              Download .md
-            </button>
+        <section class="col" aria-label="Release notes output">
+          <div class="section-head">
+            <span class="eyebrow">Preview release.md</span>
+            <div class="actions">
+              <button type="button" class="btn primary" onClick={() => copy('md')}>
+                {copied === 'md' ? 'Copied' : 'Copy Markdown'}
+              </button>
+              <button type="button" class="btn" onClick={() => copy('prompt')}>
+                {copied === 'prompt' ? 'Copied' : 'Copy AI Polish Prompt'}
+              </button>
+              <button type="button" class="btn" onClick={download}>
+                {icon('M12 3v12M7 10l5 5 5-5M5 21h14', 14)}Download .md
+              </button>
+            </div>
           </div>
           <pre aria-live="polite">{output}</pre>
         </section>
